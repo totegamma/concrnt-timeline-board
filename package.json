@@ -10,6 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@concrnt/cfm": "^0.0.0",
+    "@concrnt/client": "^2.0.6",
+    "mfm-js": "^0.28.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
