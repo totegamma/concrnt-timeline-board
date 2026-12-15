@@ -43,8 +43,7 @@ body {
     padding: 0.8rem 1rem;
     background: #fbfaf7;
     border-radius: 0.8rem;
-    border-top: 0.4rem solid hsl(var(--hue) 85% 55%);
-    box-shadow: 0 0.4rem 1.6rem hsl(var(--hue) 85% 55% / 0.35);
+    border: 1px solid var(--divider);
     animation: pop 0.4s ease-out;
 }
 
@@ -52,7 +51,6 @@ body {
     font-size: 0.85rem;
     margin-top: -0.5rem;
     margin-left: 1.5rem;
-    border-top-width: 0.2rem;
     rotate: 1.5deg;
 }
 
@@ -82,7 +80,7 @@ body {
     height: 1.8em;
     border-radius: 0.4em;
     object-fit: cover;
-    background: hsl(var(--hue) 60% 70%);
+    background: var(--divider);
 }
 
 .media {

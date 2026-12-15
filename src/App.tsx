@@ -166,7 +166,6 @@ function App() {
                         vy: Math.sin(angle) * W * 0.05
                     }
                     bodies.set(el, body)
-                    el.style.setProperty('--hue', String(Math.random() * 360))
                 }
 
                 body.x += body.vx * dt
