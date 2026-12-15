@@ -55,6 +55,15 @@ function App() {
     const [groups, setGroups] = useState<Group[]>([])
     const groupsRef = useRef<Group[]>([])
     const boardRef = useRef<HTMLDivElement>(null)
+    const [logos, setLogos] = useState<number[]>([])
+
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'd' && !(e.target instanceof HTMLInputElement)) setLogos((l) => [...l, Math.random()])
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+    }, [])
 
     useEffect(() => {
         if (!configured) return
@@ -184,6 +193,7 @@ function App() {
             for (const el of boardRef.current!.children as HTMLCollectionOf<HTMLElement>) {
                 const w = el.offsetWidth
                 const h = el.offsetHeight
+                let bounced = !bodies.has(el)
                 let body = bodies.get(el)
                 if (!body) {
                     const angle = (Math.floor(Math.random() * 4) + 0.25 + Math.random() * 0.5) * (Math.PI / 2)
@@ -201,11 +211,14 @@ function App() {
                 if (body.x < 0 || body.x + w > W) {
                     body.x = Math.max(0, Math.min(body.x, W - w))
                     body.dx = body.x === 0 ? Math.abs(body.dx) : -Math.abs(body.dx)
+                    bounced = true
                 }
                 if (body.y < 0 || body.y + h > H) {
                     body.y = Math.max(0, Math.min(body.y, H - h))
                     body.dy = body.y === 0 ? Math.abs(body.dy) : -Math.abs(body.dy)
+                    bounced = true
                 }
+                if (bounced && el.dataset.logo) el.style.color = `hsl(${Math.random() * 360} 90% 60%)`
                 el.style.transform = `translate(${body.x}px, ${body.y}px)`
                 el.style.opacity = String(Math.min(1, (Number(el.dataset.expires) - t) / 1000))
             }
@@ -250,6 +263,33 @@ function App() {
                             <Card key={post.uri} post={post} />
                         ))}
                         {group.expires === Infinity && <MdPushPin className="pin" />}
+                    </div>
+                ))}
+                {logos.map((id) => (
+                    <div
+                        className="group"
+                        key={id}
+                        data-logo
+                        data-expires={Infinity}
+                        onClick={() => setLogos(logos.filter((l) => l !== id))}
+                    >
+                        <svg viewBox="0 0 200 100" fill="currentColor">
+                            <text
+                                x="100"
+                                y="56"
+                                textAnchor="middle"
+                                fontSize="64"
+                                fontWeight="900"
+                                fontStyle="italic"
+                                fontFamily="'Arial Black', sans-serif"
+                            >
+                                DVD
+                            </text>
+                            <path
+                                fillRule="evenodd"
+                                d="M10,80a90,14 0 1,0 180,0a90,14 0 1,0 -180,0ZM78,80a22,4 0 1,0 44,0a22,4 0 1,0 -44,0Z"
+                            />
+                        </svg>
                     </div>
                 ))}
             </div>
