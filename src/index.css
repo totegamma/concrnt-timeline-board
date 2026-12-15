@@ -97,6 +97,14 @@ body {
     flex-direction: column;
     align-items: flex-start;
     will-change: transform;
+    cursor: pointer;
+}
+
+.pin {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    font-size: 1.2rem;
 }
 
 .card {

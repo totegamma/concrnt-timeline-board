@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Api, InMemoryAuthProvider, InMemoryKVS, Socket } from '@concrnt/client'
+import { MdMenu, MdPushPin } from 'react-icons/md'
 import { Card, type Post } from './Card'
 
 interface Group {
@@ -108,7 +109,7 @@ function App() {
             const expires = Date.now() + Number(configRef.current.ttl) * 1000
             const shown = groupsRef.current.find((g) => g.posts.some((p) => p.uri === uri))
             if (shown) {
-                commit(groupsRef.current.map((g) => (g === shown ? { ...g, expires } : g)))
+                commit(groupsRef.current.map((g) => (g === shown ? { ...g, expires: Math.max(g.expires, expires) } : g)))
                 return
             }
 
@@ -126,7 +127,7 @@ function App() {
             }
             commit([
                 ...groupsRef.current.filter((g) => g !== parent),
-                { ...parent, posts: [...parent.posts, post], expires }
+                { ...parent, posts: [...parent.posts, post], expires: Math.max(parent.expires, expires) }
             ])
         }
 
@@ -232,10 +233,23 @@ function App() {
                 style={{ backgroundColor: config.bg }}
             >
                 {groups.map((group) => (
-                    <div className="group" key={group.id} data-expires={group.expires}>
+                    <div
+                        className="group"
+                        key={group.id}
+                        data-expires={group.expires}
+                        onClick={() => {
+                            const expires =
+                                group.expires === Infinity ? Date.now() + Number(config.ttl) * 1000 : Infinity
+                            groupsRef.current = groupsRef.current.map((g) =>
+                                g.id === group.id ? { ...g, expires } : g
+                            )
+                            setGroups(groupsRef.current)
+                        }}
+                    >
                         {group.posts.map((post) => (
                             <Card key={post.uri} post={post} />
                         ))}
+                        {group.expires === Infinity && <MdPushPin className="pin" />}
                     </div>
                 ))}
             </div>
@@ -315,9 +329,7 @@ function App() {
                 </label>
             </div>
             <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)}>
-                <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
+                <MdMenu size={24} />
             </button>
         </>
     )
