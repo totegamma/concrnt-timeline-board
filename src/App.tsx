@@ -11,20 +11,46 @@ interface Group {
 interface Body {
     x: number
     y: number
-    vx: number
-    vy: number
+    dx: number
+    dy: number
 }
 
 const SCHEMA = 'https://schema.concrnt.world/m/'
 
-const params = new URLSearchParams(location.search)
-const timeline = params.get('timeline') ?? ''
-const host = params.get('host') ?? timeline.split('/')[2] ?? ''
-const ttl = Number(params.get('ttl') ?? 60) * 1000
-const initial = Number(params.get('initial') ?? 8)
-const configured = timeline !== '' && host.includes('.')
+const defaults = {
+    timeline: '',
+    host: '',
+    ttl: '60',
+    initial: '8',
+    speed: '5',
+    scale: '1',
+    bg: '#0b0d12',
+    pattern: 'none'
+}
 
 function App() {
+    const [config, setConfig] = useState(() => ({
+        ...defaults,
+        ...Object.fromEntries(new URLSearchParams(location.search))
+    }))
+    const configRef = useRef(config)
+    const timeline = config.timeline
+    const host = config.host || (timeline.split('/')[2] ?? '')
+    const configured = timeline !== '' && host.includes('.')
+    const [menuOpen, setMenuOpen] = useState(!configured)
+
+    const set = (key: keyof typeof defaults, value: string) => setConfig((c) => ({ ...c, [key]: value }))
+
+    useEffect(() => {
+        configRef.current = config
+        document.documentElement.style.setProperty('--scale', config.scale)
+        const params = new URLSearchParams()
+        for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+            if (config[key] !== defaults[key]) params.set(key, config[key])
+        }
+        history.replaceState(null, '', `?${params}`)
+    }, [config])
+
     const [groups, setGroups] = useState<Group[]>([])
     const groupsRef = useRef<Group[]>([])
     const boardRef = useRef<HTMLDivElement>(null)
@@ -79,7 +105,7 @@ function App() {
                 return
             }
 
-            const expires = Date.now() + ttl
+            const expires = Date.now() + Number(configRef.current.ttl) * 1000
             const shown = groupsRef.current.find((g) => g.posts.some((p) => p.uri === uri))
             if (shown) {
                 commit(groupsRef.current.map((g) => (g === shown ? { ...g, expires } : g)))
@@ -116,7 +142,7 @@ function App() {
 
         let opened = false
         socket.addOpenListener(async () => {
-            const limit = opened ? Infinity : initial
+            const limit = opened ? Infinity : Number(configRef.current.initial)
             opened = true
             const items = (await api.getTimelineRecent([timeline])).filter((item) => item.href && !seen.has(item.href))
             for (const item of items) seen.add(item.href!)
@@ -152,6 +178,7 @@ function App() {
             const W = window.innerWidth
             const H = window.innerHeight
             const t = Date.now()
+            const speed = (W * Number(configRef.current.speed)) / 100
 
             for (const el of boardRef.current!.children as HTMLCollectionOf<HTMLElement>) {
                 const w = el.offsetWidth
@@ -162,21 +189,21 @@ function App() {
                     body = {
                         x: Math.random() * (W - w),
                         y: Math.random() * (H - h),
-                        vx: Math.cos(angle) * W * 0.05,
-                        vy: Math.sin(angle) * W * 0.05
+                        dx: Math.cos(angle),
+                        dy: Math.sin(angle)
                     }
                     bodies.set(el, body)
                 }
 
-                body.x += body.vx * dt
-                body.y += body.vy * dt
+                body.x += body.dx * speed * dt
+                body.y += body.dy * speed * dt
                 if (body.x < 0 || body.x + w > W) {
                     body.x = Math.max(0, Math.min(body.x, W - w))
-                    body.vx = body.x === 0 ? Math.abs(body.vx) : -Math.abs(body.vx)
+                    body.dx = body.x === 0 ? Math.abs(body.dx) : -Math.abs(body.dx)
                 }
                 if (body.y < 0 || body.y + h > H) {
                     body.y = Math.max(0, Math.min(body.y, H - h))
-                    body.vy = body.y === 0 ? Math.abs(body.vy) : -Math.abs(body.vy)
+                    body.dy = body.y === 0 ? Math.abs(body.dy) : -Math.abs(body.dy)
                 }
                 el.style.transform = `translate(${body.x}px, ${body.y}px)`
                 el.style.opacity = String(Math.min(1, (Number(el.dataset.expires) - t) / 1000))
@@ -189,34 +216,110 @@ function App() {
         })
 
         return () => {
+            commit([])
             disposed = true
             cancelAnimationFrame(raf)
             socket.dispose()
         }
-    }, [])
-
-    if (!configured) {
-        return (
-            <div className="usage">
-                <h1>timeline-board</h1>
-                <p>?timeline=cckv://example.com/concrnt.world/communities/xxxx</p>
-                <p>host: 接続先サーバー(省略時はタイムラインの URI のドメイン)</p>
-                <p>ttl: カードの滞留秒数(既定 60)</p>
-                <p>initial: 起動時に出す直近の投稿数(既定 8、最大 16)</p>
-            </div>
-        )
-    }
+    }, [configured, timeline, host])
 
     return (
-        <div className="board" ref={boardRef}>
-            {groups.map((group) => (
-                <div className="group" key={group.id} data-expires={group.expires}>
-                    {group.posts.map((post) => (
-                        <Card key={post.uri} post={post} />
-                    ))}
-                </div>
-            ))}
-        </div>
+        <>
+            <div
+                className="board"
+                ref={boardRef}
+                data-pattern={config.pattern}
+                style={{ backgroundColor: config.bg }}
+            >
+                {groups.map((group) => (
+                    <div className="group" key={group.id} data-expires={group.expires}>
+                        {group.posts.map((post) => (
+                            <Card key={post.uri} post={post} />
+                        ))}
+                    </div>
+                ))}
+            </div>
+            <div
+                className="menu"
+                data-open={menuOpen}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.target as HTMLElement).blur()
+                }}
+            >
+                <label>
+                    タイムライン
+                    <input
+                        type="text"
+                        placeholder="cckv://example.com/concrnt.world/communities/xxxx"
+                        defaultValue={config.timeline}
+                        onBlur={(e) => set('timeline', e.target.value.trim())}
+                    />
+                </label>
+                <label>
+                    接続先サーバー
+                    <input
+                        type="text"
+                        placeholder={timeline.split('/')[2] ?? ''}
+                        defaultValue={config.host}
+                        onBlur={(e) => set('host', e.target.value.trim())}
+                    />
+                </label>
+                <label>
+                    滞留時間(秒)
+                    <input type="number" min="1" value={config.ttl} onChange={(e) => set('ttl', e.target.value)} />
+                </label>
+                <label>
+                    起動時に出す件数(最大 16)
+                    <input
+                        type="number"
+                        min="0"
+                        max="16"
+                        value={config.initial}
+                        onChange={(e) => set('initial', e.target.value)}
+                    />
+                </label>
+                <label>
+                    移動速度 {config.speed}
+                    <input
+                        type="range"
+                        min="0"
+                        max="20"
+                        step="0.5"
+                        value={config.speed}
+                        onChange={(e) => set('speed', e.target.value)}
+                    />
+                </label>
+                <label>
+                    スケール {config.scale}
+                    <input
+                        type="range"
+                        min="0.5"
+                        max="3"
+                        step="0.1"
+                        value={config.scale}
+                        onChange={(e) => set('scale', e.target.value)}
+                    />
+                </label>
+                <label>
+                    背景色
+                    <input type="color" value={config.bg} onChange={(e) => set('bg', e.target.value)} />
+                </label>
+                <label>
+                    背景パターン
+                    <select value={config.pattern} onChange={(e) => set('pattern', e.target.value)}>
+                        <option value="none">なし</option>
+                        <option value="grid">方眼紙</option>
+                        <option value="dots">ドット方眼</option>
+                        <option value="stripes">斜線</option>
+                    </select>
+                </label>
+            </div>
+            <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)}>
+                <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+            </button>
+        </>
     )
 }
 

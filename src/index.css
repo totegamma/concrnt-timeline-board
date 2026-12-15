@@ -1,8 +1,9 @@
 :root {
     --text: #16181d;
     --divider: rgb(22 24 29 / 0.2);
+    --pattern: rgb(128 128 128 / 0.35);
 
-    font: clamp(16px, 1.3vw, 40px) / 1.5 system-ui, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    font: calc(clamp(16px, 1.3vw, 40px) * var(--scale, 1)) / 1.5 system-ui, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
     color: var(--text);
     background: #0b0d12;
 }
@@ -12,15 +13,77 @@ body {
     overflow: hidden;
 }
 
-.usage {
-    color: #e8eaf0;
-    padding: 2rem;
-}
-
 .board {
     position: fixed;
     inset: 0;
     overflow: hidden;
+}
+
+.board[data-pattern='grid'] {
+    background-image:
+        linear-gradient(var(--pattern) 1px, transparent 1px),
+        linear-gradient(90deg, var(--pattern) 1px, transparent 1px);
+    background-size: 2rem 2rem;
+}
+
+.board[data-pattern='dots'] {
+    background-image: radial-gradient(var(--pattern) 0.1rem, transparent 0.12rem);
+    background-size: 2rem 2rem;
+}
+
+.board[data-pattern='stripes'] {
+    background-image: repeating-linear-gradient(45deg, var(--pattern) 0 1px, transparent 1px 1.5rem);
+}
+
+.menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    box-sizing: border-box;
+    width: 320px;
+    padding: 64px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    font-size: 14px;
+    background: #fbfaf7;
+    border-right: 1px solid var(--divider);
+    translate: -100%;
+    transition: translate 0.2s;
+}
+
+.menu[data-open='true'] {
+    translate: 0;
+}
+
+.menu label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.menu input,
+.menu select {
+    font: inherit;
+}
+
+.menu-button {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    color: #fff;
+    background: rgb(128 128 128 / 0.6);
+    border: none;
+    border-radius: 8px;
+    opacity: 0.3;
+    cursor: pointer;
+}
+
+.menu-button:hover {
+    opacity: 1;
 }
 
 .group {
