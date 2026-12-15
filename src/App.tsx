@@ -171,19 +171,14 @@ function App() {
 
                 body.x += body.vx * dt
                 body.y += body.vy * dt
-                let bounced = false
                 if (body.x < 0 || body.x + w > W) {
                     body.x = Math.max(0, Math.min(body.x, W - w))
                     body.vx = body.x === 0 ? Math.abs(body.vx) : -Math.abs(body.vx)
-                    bounced = true
                 }
                 if (body.y < 0 || body.y + h > H) {
                     body.y = Math.max(0, Math.min(body.y, H - h))
                     body.vy = body.y === 0 ? Math.abs(body.vy) : -Math.abs(body.vy)
-                    bounced = true
                 }
-                if (bounced) el.style.setProperty('--hue', String(Math.random() * 360))
-
                 el.style.transform = `translate(${body.x}px, ${body.y}px)`
                 el.style.opacity = String(Math.min(1, (Number(el.dataset.expires) - t) / 1000))
             }
